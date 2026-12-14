@@ -1,0 +1,82 @@
+"""Home Assistant integration for Aermec VMF-E6."""
+from __future__ import annotations
+
+import asyncio
+from datetime import timedelta
+import logging
+
+from pymodbus.client import AsyncModbusSerialClient, AsyncModbusTcpClient
+from pymodbus.framer import FramerType
+from homeassistant.const import Platform
+from homeassistant.helpers.storage import Store
+from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
+
+from .gateway import Gateway, GatewayError
+from .protocol import parse_units
+
+DOMAIN = "aermec_vmf_e6"
+PLATFORMS = [Platform.SENSOR, Platform.NUMBER, Platform.SWITCH, Platform.SELECT]
+_LOGGER = logging.getLogger(__name__)
+
+
+def make_client(data):
+    if data["transport"] == "serial":
+        return AsyncModbusSerialClient(
+            port=data["serial_port"], baudrate=data["baudrate"], bytesize=8,
+            parity="N", stopbits=2, timeout=3, retries=0,
+        )
+    kwargs = {"host": data["host"], "port": data["port"], "timeout": 3, "retries": 0}
+    if data["transport"] == "rtu_tcp":
+        kwargs["framer"] = FramerType.RTU
+    return AsyncModbusTcpClient(**kwargs)
+
+
+class VMFCoordinator(DataUpdateCoordinator):
+    def __init__(self, hass, entry, gateway, store, saved):
+        super().__init__(hass, _LOGGER, name=entry.title, update_interval=timedelta(seconds=entry.data["interval"]))
+        self.entry = entry
+        self.gateway = gateway
+        self.store = store
+        self.observed_fans = set(saved.get("fans", []))
+        self.observed_mzc = set(saved.get("mzc", []))
+        self.fans = self.observed_fans | parse_units(entry.data.get("fans", ""), 64)
+        self.outdoors = parse_units(entry.data.get("outdoors", ""), 4)
+        self.mzc = self.observed_mzc | parse_units(entry.data.get("mzc", ""), 30)
+
+    async def _async_update_data(self):
+        try:
+            async with asyncio.timeout(120):
+                topology = await self.gateway.scan()
+                observed_fans = self.observed_fans | topology["active_fan"]
+                observed_mzc = self.observed_mzc | topology["active_mzc"]
+                fans = observed_fans | parse_units(self.entry.data.get("fans", ""), 64)
+                mzc = observed_mzc | parse_units(self.entry.data.get("mzc", ""), 30)
+                values = await self.gateway.snapshot(fans, self.outdoors, mzc)
+                if observed_fans != self.observed_fans or observed_mzc != self.observed_mzc:
+                    await self.store.async_save({"fans": sorted(observed_fans), "mzc": sorted(observed_mzc)})
+                self.observed_fans, self.observed_mzc = observed_fans, observed_mzc
+                self.fans, self.mzc = fans, mzc
+                values["topology"] = topology
+                return values
+        except (GatewayError, OSError, ValueError, TimeoutError) as err:
+            raise UpdateFailed(f"VMF-E6 communication error: {err}") from err
+
+
+async def async_setup_entry(hass, entry):
+    store = Store(hass, 1, f"{DOMAIN}_{entry.entry_id}")
+    saved = await store.async_load() or {}
+    gateway = Gateway(lambda: make_client(entry.data), entry.data["slave"], entry.data.get("write_enabled", False))
+    coordinator = VMFCoordinator(hass, entry, gateway, store, saved)
+    try:
+        await coordinator.async_config_entry_first_refresh()
+        entry.runtime_data = coordinator
+        await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
+    except Exception:
+        gateway.close()
+        raise
+    entry.async_on_unload(gateway.close)
+    return True
+
+
+async def async_unload_entry(hass, entry):
+    return await hass.config_entries.async_unload_platforms(entry, PLATFORMS)

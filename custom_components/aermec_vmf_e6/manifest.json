@@ -1,0 +1,10 @@
+{
+  "domain": "aermec_vmf_e6",
+  "name": "Aermec VMF-E6",
+  "version": "0.1.0",
+  "config_flow": true,
+  "documentation": "https://www.aermec.com/",
+  "codeowners": [],
+  "iot_class": "local_polling",
+  "requirements": ["pymodbus==3.13.1", "pyserial==3.5"]
+}

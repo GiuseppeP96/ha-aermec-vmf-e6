@@ -1,0 +1,59 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Aermec VMF-E6",
+        "description": "Gli indirizzi manuali sono confermati dall'utente, non automaticamente verificati. Separarli con virgole. Per MZC usare indice zona 1–30 (sei zone per MZC).",
+        "data": {
+          "name": "Nome",
+          "transport": "Trasporto: tcp, rtu_tcp o serial",
+          "slave": "Indirizzo Modbus del pannello",
+          "interval": "Intervallo di aggiornamento (secondi)",
+          "write_enabled": "Abilita scritture sperimentali",
+          "fans": "Indirizzi fancoil confermati",
+          "outdoors": "Indirizzi unità esterne confermati",
+          "mzc": "Indici zone MZC confermati"
+        }
+      },
+      "user_connection": {
+        "title": "Connessione",
+        "data": {
+          "host": "Indirizzo host",
+          "port": "Porta TCP",
+          "serial_port": "Porta seriale",
+          "baudrate": "Baud rate"
+        }
+      },
+      "reconfigure": {
+        "title": "Riconfigura Aermec VMF-E6",
+        "description": "Indirizzi separati da virgole. Un indirizzo osservato attivo resta memorizzato anche dopo essere stato spento.",
+        "data": {
+          "name": "Nome",
+          "transport": "Trasporto",
+          "slave": "Indirizzo Modbus del pannello",
+          "interval": "Intervallo di aggiornamento (secondi)",
+          "write_enabled": "Abilita scritture sperimentali",
+          "fans": "Indirizzi fancoil confermati",
+          "outdoors": "Indirizzi unità esterne confermati",
+          "mzc": "Indici zone MZC confermati"
+        }
+      },
+      "reconfigure_connection": {
+        "title": "Connessione",
+        "data": {
+          "host": "Indirizzo host",
+          "port": "Porta TCP",
+          "serial_port": "Porta seriale",
+          "baudrate": "Baud rate"
+        }
+      }
+    },
+    "error": {
+      "invalid_units": "Indirizzi non validi: usare numeri separati da virgole nei limiti previsti."
+    },
+    "abort": {
+      "already_configured": "Connessione già configurata.",
+      "reconfigure_successful": "Configurazione aggiornata."
+    }
+  }
+}

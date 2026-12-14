@@ -1,0 +1,33 @@
+# Aermec VMF-E6 per Home Assistant
+
+**Prototipo sperimentale, non collaudato su Home Assistant o su impianto reale.** Non usare per il controllo di impianti in esercizio. Le scritture sono disabilitate per impostazione predefinita.
+
+## Connessione
+
+Il VMF-E6 usa Modbus RTU seriale, 8N2, baud rate configurabile: 2400, 4800, 9600 o 19200. Per Modbus TCP serve un gateway compatibile TCP/RTU; RTU su TCP è una modalità distinta. Configurare anche l'indirizzo del pannello. L'integrazione serializza le proprie richieste e attende almeno 150 ms tra esse. Non utilizzare altri master o client contemporaneamente sulla stessa linea.
+
+## Rilevamento e limiti
+
+La scansione legge i conteggi di configurazione del pannello e i bit di attività dei fancoil e delle zone MZC. Un bit attivo è considerato un'indicazione positiva, da verificare su impianto, non una prova garantita di presenza fisica. Un bit inattivo **non** indica necessariamente assenza. Gli indirizzi osservati attivi vengono conservati anche dopo la disattivazione; un errore di lettura non elimina le unità. I conteggi non identificano gli indirizzi individuali.
+
+Le unità esterne non hanno un indicatore individuale di presenza documentato nel manuale: occorre indicare manualmente gli indirizzi confermati. Anche fancoil e zone non ancora osservati attivi possono essere aggiunti manualmente. Per le zone MZC l'indice è `(numero MZC - 1) * 6 + numero zona`. Non è possibile garantire che tutte e sole le unità fisicamente collegate siano rilevate. Le unità osservate sono conservate nello storage di Home Assistant e non vengono eliminate automaticamente.
+
+Una risposta ai registri non garantisce la comunicazione con una specifica unità a valle: l'integrazione non può distinguere sempre un dispositivo scollegato da un dato vecchio o predefinito. Verificare sul pannello. I valori negativi sono interpretati come interi a 16 bit con segno e decimi; questa codifica e gli eventuali valori speciali devono essere verificati sull'hardware.
+
+Sono esposti sensori principali, conteggi e abilitazioni. Le espansioni, ACS e REB non sono ancora rappresentati come dispositivi completi. Nomi delle zone e programmi orari non sono implementati.
+
+## Installazione per sola prova
+
+Copiare `custom_components/aermec_vmf_e6` in `config/custom_components` di un'istanza Home Assistant di test e riavviare. Aggiungere Aermec VMF-E6 da Dispositivi e servizi. Inserire le impostazioni del gateway e lasciare disabilitate le scritture. Confrontare conteggi, indirizzi, temperature e stati con il pannello. La compatibilità effettiva con la versione Home Assistant e il gateway deve ancora essere verificata.
+
+I comandi sperimentali per i fancoil compaiono solo abilitando le scritture e sono disabilitati nel registro entità per impostazione predefinita. Una risposta positiva o una rilettura del pannello non certifica l'effetto fisico. Errori e timeout durante una scrittura possono lasciare l'esito incerto. Non provare i comandi prima della verifica con personale qualificato.
+
+## Test offline
+
+Dalla radice del workspace:
+
+```sh
+python3 -m unittest discover -s ha-aermec-vmf-e6/tests -v
+```
+
+I test usano un client simulato: non verificano Home Assistant, pymodbus installato, gateway, comunicazione seriale o impianto fisico.

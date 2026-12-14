@@ -1,0 +1,137 @@
+"""Serialized, rate-limited VMF-E6 Modbus access."""
+from __future__ import annotations
+
+import asyncio
+
+from .protocol import (
+    FC_FIELDS, OUTDOOR_FIELDS, MZC_FIELDS, active_units, decode,
+    validate_configuration,
+)
+
+
+class GatewayError(Exception):
+    """An unsuccessful Modbus transaction."""
+
+
+class ResponseError(GatewayError):
+    """A Modbus exception response."""
+
+
+class Gateway:
+    def __init__(self, factory, slave, write_enabled=False):
+        if not 1 <= slave <= 247:
+            raise ValueError("Invalid Modbus address")
+        self.factory = factory
+        self.slave = slave
+        self.write_enabled = write_enabled
+        self.client = None
+        self.lock = asyncio.Lock()
+        self.last_end = None
+
+    async def _request(self, method, address, **kwargs):
+        loop = asyncio.get_running_loop()
+        if self.last_end is not None:
+            await asyncio.sleep(max(0, 0.150 - (loop.time() - self.last_end)))
+        try:
+            if self.client is None:
+                self.client = self.factory()
+            if not self.client.connected and not await self.client.connect():
+                raise GatewayError("Connection failed")
+            response = await getattr(self.client, method)(
+                address, device_id=self.slave, **kwargs
+            )
+            if response is None:
+                raise GatewayError("Missing response")
+        except asyncio.CancelledError:
+            self.close()
+            raise
+        except Exception as err:
+            self.close()
+            raise GatewayError(f"{method} {address}: {err}") from err
+        finally:
+            self.last_end = loop.time()
+        if response.isError():
+            raise ResponseError(f"{method} {address}: {response}")
+        return response
+
+    async def _registers(self, address, count):
+        response = await self._request("read_holding_registers", address, count=count)
+        values = list(response.registers)
+        if len(values) != count:
+            raise GatewayError(f"Incomplete registers at {address}")
+        return values
+
+    async def _coils(self, address, count):
+        response = await self._request("read_coils", address, count=count)
+        if len(response.bits) < count:
+            raise GatewayError(f"Incomplete coils at {address}")
+        return list(response.bits[:count])
+
+    async def scan(self):
+        """Read topology and positive active indicators without changing configuration."""
+        async with self.lock:
+            registers = await self._registers(0, 74)
+            zones = await self._registers(1286, 5)
+            bits = await self._coils(102, 94)
+            validate_configuration(registers, zones)
+            fan, mzc = active_units(bits)
+            return {
+                "config": registers,
+                "zone_counts": zones,
+                "active_fan": fan,
+                "active_mzc": mzc,
+            }
+
+    async def snapshot(self, fans, outdoors, mzc):
+        """Read only groups relevant to identified or explicitly confirmed units."""
+        async with self.lock:
+            result = {"fan": {}, "outdoor": {}, "mzc": {}, "system": {}}
+            for name, units, fields in (
+                ("fan", fans, FC_FIELDS),
+                ("outdoor", outdoors, OUTDOOR_FIELDS),
+                ("mzc", mzc, MZC_FIELDS),
+            ):
+                for unit in units:
+                    result[name][unit] = {}
+                if not units:
+                    continue
+                first, last = min(units), max(units)
+                for field, base in fields.items():
+                    try:
+                        values = await self._registers(base + first - 1, last - first + 1)
+                    except ResponseError:
+                        continue
+                    for unit in units:
+                        result[name][unit][field] = decode(field, values[unit - first])
+            return result
+
+    async def write_fc(self, unit, field, value):
+        """Write only an individual FC override or its documented setpoints."""
+        if not self.write_enabled:
+            raise GatewayError("Writes are disabled")
+        if not isinstance(unit, int) or isinstance(unit, bool) or not 1 <= unit <= 64:
+            raise ValueError("Invalid fan coil address")
+        if field == "forced_mode":
+            if type(value) is not int or not 0 <= value <= 6:
+                raise ValueError("Invalid forced mode")
+            raw = value
+        elif field == "forced_setpoint":
+            if type(value) is not bool:
+                raise ValueError("Invalid forced setpoint flag")
+            raw = int(value)
+        elif field in ("heat_setpoint", "cool_setpoint"):
+            if isinstance(value, bool) or not isinstance(value, (float, int)):
+                raise ValueError("Invalid setpoint")
+            raw = round(value * 10)
+            low, high = (120, 280) if field == "heat_setpoint" else (170, 330)
+            if not low <= raw <= high or abs(raw / 10 - value) > 0.00001:
+                raise ValueError("Setpoint is outside the documented range or step")
+        else:
+            raise ValueError("Unsupported field")
+        async with self.lock:
+            await self._request("write_register", FC_FIELDS[field] + unit - 1, value=raw)
+
+    def close(self):
+        if self.client is not None:
+            self.client.close()
+            self.client = None
