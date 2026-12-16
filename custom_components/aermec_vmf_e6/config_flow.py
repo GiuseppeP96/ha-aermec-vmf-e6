@@ -1,14 +1,25 @@
 """Configuration for the VMF-E6."""
 from __future__ import annotations
 
+from collections.abc import Mapping
+from typing import Any
+
 import voluptuous as vol
 from homeassistant import config_entries
+from homeassistant.config_entries import ConfigEntry, ConfigFlowResult, OptionsFlowWithReload
+from homeassistant.core import callback
 
-from .const import DOMAIN
+from .const import (
+    DEFAULT_FAILURE_LIMIT,
+    DEFAULT_SCAN_EVERY,
+    DOMAIN,
+    OPT_FAILURE_LIMIT,
+    OPT_SCAN_EVERY,
+)
 from .protocol import parse_units
 
 
-def settings(defaults):
+def settings(defaults: Mapping[str, Any]) -> Any:
     return vol.Schema({
         vol.Required("name", default=defaults.get("name", "Aermec VMF-E6")): vol.All(str, vol.Length(min=1)),
         vol.Required("transport", default=defaults.get("transport", "tcp")): vol.In(["tcp", "rtu_tcp", "serial"]),
@@ -21,7 +32,7 @@ def settings(defaults):
     })
 
 
-def connection(transport, defaults):
+def connection(transport: str, defaults: Mapping[str, Any]) -> Any:
     if transport == "serial":
         return vol.Schema({
             vol.Required("serial_port", default=defaults.get("serial_port", "")): vol.All(str, vol.Length(min=1)),
@@ -33,7 +44,7 @@ def connection(transport, defaults):
     })
 
 
-async def async_test_connection(data):
+async def async_test_connection(data: Mapping[str, Any]) -> str | None:
     """Return None if the panel answers a minimal read, otherwise an error key."""
     from .client import make_client
     from .gateway import Gateway
@@ -47,22 +58,53 @@ async def async_test_connection(data):
         gateway.close()
 
 
-def identity(data):
+def identity(data: Mapping[str, Any]) -> str:
     endpoint = data["serial_port"] if data["transport"] == "serial" else f'{data["host"].lower()}:{data["port"]}'
     return f'{data["transport"]}:{endpoint}:{data["slave"]}'
 
 
+class VMFOptionsFlow(OptionsFlowWithReload):
+    """Tune the failure threshold and the topology scan frequency from the UI."""
+
+    async def async_step_init(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        if user_input is not None:
+            return self.async_create_entry(
+                data={
+                    OPT_FAILURE_LIMIT: int(user_input[OPT_FAILURE_LIMIT]),
+                    OPT_SCAN_EVERY: int(user_input[OPT_SCAN_EVERY]),
+                }
+            )
+        options = self.config_entry.options
+        schema: Any = vol.Schema({
+            vol.Required(
+                OPT_FAILURE_LIMIT, default=options.get(OPT_FAILURE_LIMIT, DEFAULT_FAILURE_LIMIT)
+            ): vol.All(vol.Coerce(int), vol.Range(min=1, max=50)),
+            vol.Required(
+                OPT_SCAN_EVERY, default=options.get(OPT_SCAN_EVERY, DEFAULT_SCAN_EVERY)
+            ): vol.All(vol.Coerce(int), vol.Range(min=1, max=1000)),
+        })
+        return self.async_show_form(step_id="init", data_schema=schema)
+
+
 class VMFConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
     VERSION = 1
+    _settings: dict[str, Any]
 
-    async def async_step_user(self, user_input=None):
+    @staticmethod
+    @callback
+    def async_get_options_flow(config_entry: ConfigEntry) -> VMFOptionsFlow:
+        return VMFOptionsFlow()
+
+    async def async_step_user(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         return await self._settings_step("user", user_input, {})
 
-    async def async_step_reconfigure(self, user_input=None):
+    async def async_step_reconfigure(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         return await self._settings_step("reconfigure", user_input, self._get_reconfigure_entry().data)
 
-    async def _settings_step(self, step, user_input, defaults):
-        errors = {}
+    async def _settings_step(
+        self, step: str, user_input: dict[str, Any] | None, defaults: Mapping[str, Any]
+    ) -> ConfigFlowResult:
+        errors: dict[str, str] = {}
         if user_input is not None:
             try:
                 for key, maximum in (("fans", 64), ("outdoors", 4), ("mzc", 30)):
@@ -74,19 +116,19 @@ class VMFConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                 return await self._connection_step(f"{step}_connection", None)
         return self.async_show_form(step_id=step, data_schema=settings(user_input or defaults), errors=errors)
 
-    async def async_step_user_connection(self, user_input=None):
+    async def async_step_user_connection(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         return await self._connection_step("user_connection", user_input)
 
-    async def async_step_reconfigure_connection(self, user_input=None):
+    async def async_step_reconfigure_connection(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         return await self._connection_step("reconfigure_connection", user_input)
 
-    async def _connection_step(self, step, user_input):
+    async def _connection_step(self, step: str, user_input: dict[str, Any] | None) -> ConfigFlowResult:
         reconfigure = step.startswith("reconfigure")
         entry = self._get_reconfigure_entry() if reconfigure else None
         if user_input is not None:
             data = {**self._settings, **user_input}
             unique_id = identity(data)
-            if reconfigure:
+            if entry is not None:
                 if any(other.entry_id != entry.entry_id and other.unique_id == unique_id for other in self._async_current_entries()):
                     return self.async_abort(reason="already_configured")
             else:
@@ -97,7 +139,7 @@ class VMFConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                     step_id=step, errors={"base": error},
                     data_schema=connection(self._settings["transport"], user_input),
                 )
-            if reconfigure:
+            if entry is not None:
                 return self.async_update_reload_and_abort(entry, data=data, unique_id=unique_id, title=data["name"])
             return self.async_create_entry(title=data["name"], data=data)
         defaults = entry.data if entry and entry.data["transport"] == self._settings["transport"] else {}

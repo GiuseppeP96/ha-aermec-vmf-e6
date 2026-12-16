@@ -1,0 +1,52 @@
+{
+  "entity": {
+    "sensor": {
+      "season": {
+        "default": "mdi:sun-snowflake-variant"
+      },
+      "fan_mode": {
+        "default": "mdi:fan"
+      },
+      "alarm": {
+        "default": "mdi:alert-octagon-outline"
+      },
+      "demand": {
+        "default": "mdi:gauge"
+      },
+      "hours": {
+        "default": "mdi:timer-outline"
+      },
+      "state": {
+        "default": "mdi:information-outline"
+      }
+    },
+    "binary_sensor": {
+      "polling_suspended": {
+        "default": "mdi:pause-circle-outline"
+      }
+    },
+    "button": {
+      "restart_scan": {
+        "default": "mdi:radar"
+      }
+    },
+    "number": {
+      "heat_setpoint": {
+        "default": "mdi:fire"
+      },
+      "cool_setpoint": {
+        "default": "mdi:snowflake"
+      }
+    },
+    "select": {
+      "forced_mode": {
+        "default": "mdi:fan-auto"
+      }
+    },
+    "switch": {
+      "forced_setpoint": {
+        "default": "mdi:thermostat"
+      }
+    }
+  }
+}

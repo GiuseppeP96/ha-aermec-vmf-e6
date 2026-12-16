@@ -13,6 +13,16 @@
           "fans": "Confirmed fan coil addresses",
           "outdoors": "Confirmed outdoor unit addresses",
           "mzc": "Confirmed MZC zone indexes"
+        },
+        "data_description": {
+          "name": "Name shown in Home Assistant for this panel.",
+          "transport": "tcp = Modbus TCP; rtu_tcp = RTU over TCP through a converter; serial = direct RS485.",
+          "slave": "Modbus address of the panel (1-247).",
+          "interval": "Seconds between two reads (minimum 30).",
+          "write_enabled": "Enable experimental commands. Keep off until read-only testing is done.",
+          "fans": "Addresses 1-64 separated by commas, e.g. 1,2,5.",
+          "outdoors": "Addresses 1-4 separated by commas. The panel does not report outdoor unit presence.",
+          "mzc": "Zone indexes 1-30 separated by commas (six zones per MZC)."
         }
       },
       "user_connection": {
@@ -22,6 +32,12 @@
           "port": "TCP port",
           "serial_port": "Serial port",
           "baudrate": "Baud rate"
+        },
+        "data_description": {
+          "host": "IP address or hostname of the converter.",
+          "port": "TCP port of the converter (usually 502).",
+          "serial_port": "Serial device path, for example /dev/ttyUSB0.",
+          "baudrate": "RS485 line speed; must match the panel."
         }
       },
       "reconfigure": {
@@ -36,6 +52,16 @@
           "fans": "Confirmed fan coil addresses",
           "outdoors": "Confirmed outdoor unit addresses",
           "mzc": "Confirmed MZC zone indexes"
+        },
+        "data_description": {
+          "name": "Name shown in Home Assistant for this panel.",
+          "transport": "tcp = Modbus TCP; rtu_tcp = RTU over TCP through a converter; serial = direct RS485.",
+          "slave": "Modbus address of the panel (1-247).",
+          "interval": "Seconds between two reads (minimum 30).",
+          "write_enabled": "Enable experimental commands. Keep off until read-only testing is done.",
+          "fans": "Addresses 1-64 separated by commas, e.g. 1,2,5.",
+          "outdoors": "Addresses 1-4 separated by commas. The panel does not report outdoor unit presence.",
+          "mzc": "Zone indexes 1-30 separated by commas (six zones per MZC)."
         }
       },
       "reconfigure_connection": {
@@ -45,6 +71,12 @@
           "port": "TCP port",
           "serial_port": "Serial port",
           "baudrate": "Baud rate"
+        },
+        "data_description": {
+          "host": "IP address or hostname of the converter.",
+          "port": "TCP port of the converter (usually 502).",
+          "serial_port": "Serial device path, for example /dev/ttyUSB0.",
+          "baudrate": "RS485 line speed; must match the panel."
         }
       }
     },
@@ -55,6 +87,165 @@
     "abort": {
       "already_configured": "Connection already configured.",
       "reconfigure_successful": "Configuration updated."
+    }
+  },
+  "entity": {
+    "sensor": {
+      "temperature": {
+        "name": "Room temperature"
+      },
+      "regulation_setpoint": {
+        "name": "Regulation setpoint"
+      },
+      "water_temperature": {
+        "name": "Water temperature"
+      },
+      "demand": {
+        "name": "Thermostat demand"
+      },
+      "season": {
+        "name": "Season"
+      },
+      "fan_mode": {
+        "name": "Actual fan mode"
+      },
+      "alarm": {
+        "name": "Alarm code"
+      },
+      "water_out": {
+        "name": "Water outlet temperature"
+      },
+      "water_in": {
+        "name": "Water inlet temperature"
+      },
+      "air_temperature": {
+        "name": "Outdoor air temperature"
+      },
+      "setpoint": {
+        "name": "Effective setpoint"
+      },
+      "hours": {
+        "name": "Operating hours"
+      },
+      "enabled": {
+        "name": "Enabled"
+      },
+      "state": {
+        "name": "State"
+      },
+      "mode": {
+        "name": "Effective state"
+      },
+      "config_5": {
+        "name": "Configured fan coils"
+      },
+      "config_8": {
+        "name": "Detected fan coils"
+      },
+      "config_9": {
+        "name": "Configured MZC"
+      },
+      "config_15": {
+        "name": "Configured outdoor units"
+      },
+      "config_10": {
+        "name": "DHW enabled"
+      },
+      "config_39": {
+        "name": "EXP 1 enabled"
+      },
+      "config_40": {
+        "name": "EXP 2 enabled"
+      },
+      "config_41": {
+        "name": "EXP 3 enabled"
+      },
+      "config_42": {
+        "name": "EXP 4 enabled"
+      },
+      "config_65": {
+        "name": "EXP circulator 1 enabled"
+      },
+      "config_66": {
+        "name": "EXP circulator 2 enabled"
+      },
+      "config_67": {
+        "name": "EXP circulator 3 enabled"
+      },
+      "config_69": {
+        "name": "Configured fan coil REB"
+      },
+      "config_70": {
+        "name": "Configured MZC REB"
+      },
+      "config_73": {
+        "name": "FHB enabled"
+      },
+      "zone_count_0": {
+        "name": "MZC 1 zone count"
+      },
+      "zone_count_1": {
+        "name": "MZC 2 zone count"
+      },
+      "zone_count_2": {
+        "name": "MZC 3 zone count"
+      },
+      "zone_count_3": {
+        "name": "MZC 4 zone count"
+      },
+      "zone_count_4": {
+        "name": "MZC 5 zone count"
+      }
+    },
+    "binary_sensor": {
+      "polling_suspended": {
+        "name": "Polling suspended"
+      }
+    },
+    "button": {
+      "restart_scan": {
+        "name": "Restart scan"
+      }
+    },
+    "number": {
+      "heat_setpoint": {
+        "name": "Forced heating setpoint"
+      },
+      "cool_setpoint": {
+        "name": "Forced cooling setpoint"
+      }
+    },
+    "select": {
+      "forced_mode": {
+        "name": "Forced mode"
+      }
+    },
+    "switch": {
+      "forced_setpoint": {
+        "name": "Setpoint override"
+      }
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Polling parameters",
+        "description": "Tune how many failed cycles suspend polling and how often the topology is re-read.",
+        "data": {
+          "failure_limit": "Consecutive failed cycles before suspension",
+          "scan_every": "Re-read topology every N cycles"
+        },
+        "data_description": {
+          "failure_limit": "After this many fully failed cycles polling is suspended and automatic recovery starts.",
+          "scan_every": "Low values detect new units sooner but add bus traffic."
+        }
+      }
+    }
+  },
+  "issues": {
+    "polling_suspended": {
+      "title": "Polling suspended: {name}",
+      "description": "The panel \"{name}\" does not answer, so polling is suspended. The integration retries automatically after 5, 15, 30 minutes and then hourly. Check power, wiring and the converter, or press the \"Restart scan\" button."
     }
   }
 }

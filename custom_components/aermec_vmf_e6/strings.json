@@ -13,6 +13,16 @@
           "fans": "Indirizzi fancoil confermati",
           "outdoors": "Indirizzi unità esterne confermati",
           "mzc": "Indici zone MZC confermati"
+        },
+        "data_description": {
+          "name": "Nome mostrato in Home Assistant per questo pannello.",
+          "transport": "tcp = Modbus TCP; rtu_tcp = RTU su TCP tramite convertitore; serial = RS485 diretto.",
+          "slave": "Indirizzo Modbus del pannello (1-247).",
+          "interval": "Secondi tra due letture (minimo 30).",
+          "write_enabled": "Abilita i comandi sperimentali. Lasciare disattivato fino al collaudo in sola lettura.",
+          "fans": "Indirizzi 1-64 separati da virgole, ad esempio 1,2,5.",
+          "outdoors": "Indirizzi 1-4 separati da virgole. Il pannello non indica la presenza delle unità esterne.",
+          "mzc": "Indici zona 1-30 separati da virgole (sei zone per MZC)."
         }
       },
       "user_connection": {
@@ -22,6 +32,12 @@
           "port": "Porta TCP",
           "serial_port": "Porta seriale",
           "baudrate": "Baud rate"
+        },
+        "data_description": {
+          "host": "Indirizzo IP o nome host del convertitore.",
+          "port": "Porta TCP del convertitore (di solito 502).",
+          "serial_port": "Percorso del dispositivo seriale, ad esempio /dev/ttyUSB0.",
+          "baudrate": "Velocità della linea RS485; deve coincidere con il pannello."
         }
       },
       "reconfigure": {
@@ -36,6 +52,16 @@
           "fans": "Indirizzi fancoil confermati",
           "outdoors": "Indirizzi unità esterne confermati",
           "mzc": "Indici zone MZC confermati"
+        },
+        "data_description": {
+          "name": "Nome mostrato in Home Assistant per questo pannello.",
+          "transport": "tcp = Modbus TCP; rtu_tcp = RTU su TCP tramite convertitore; serial = RS485 diretto.",
+          "slave": "Indirizzo Modbus del pannello (1-247).",
+          "interval": "Secondi tra due letture (minimo 30).",
+          "write_enabled": "Abilita i comandi sperimentali. Lasciare disattivato fino al collaudo in sola lettura.",
+          "fans": "Indirizzi 1-64 separati da virgole, ad esempio 1,2,5.",
+          "outdoors": "Indirizzi 1-4 separati da virgole. Il pannello non indica la presenza delle unità esterne.",
+          "mzc": "Indici zona 1-30 separati da virgole (sei zone per MZC)."
         }
       },
       "reconfigure_connection": {
@@ -45,6 +71,12 @@
           "port": "Porta TCP",
           "serial_port": "Porta seriale",
           "baudrate": "Baud rate"
+        },
+        "data_description": {
+          "host": "Indirizzo IP o nome host del convertitore.",
+          "port": "Porta TCP del convertitore (di solito 502).",
+          "serial_port": "Percorso del dispositivo seriale, ad esempio /dev/ttyUSB0.",
+          "baudrate": "Velocità della linea RS485; deve coincidere con il pannello."
         }
       }
     },
@@ -55,6 +87,165 @@
     "abort": {
       "already_configured": "Connessione già configurata.",
       "reconfigure_successful": "Configurazione aggiornata."
+    }
+  },
+  "entity": {
+    "sensor": {
+      "temperature": {
+        "name": "Temperatura ambiente"
+      },
+      "regulation_setpoint": {
+        "name": "Setpoint di regolazione"
+      },
+      "water_temperature": {
+        "name": "Temperatura acqua"
+      },
+      "demand": {
+        "name": "Potenza termostato"
+      },
+      "season": {
+        "name": "Stagione"
+      },
+      "fan_mode": {
+        "name": "Modo ventilatore effettivo"
+      },
+      "alarm": {
+        "name": "Codice allarme"
+      },
+      "water_out": {
+        "name": "Temperatura uscita acqua"
+      },
+      "water_in": {
+        "name": "Temperatura ingresso acqua"
+      },
+      "air_temperature": {
+        "name": "Temperatura aria esterna"
+      },
+      "setpoint": {
+        "name": "Setpoint effettivo"
+      },
+      "hours": {
+        "name": "Ore di lavoro"
+      },
+      "enabled": {
+        "name": "Abilitazione"
+      },
+      "state": {
+        "name": "Stato"
+      },
+      "mode": {
+        "name": "Stato effettivo"
+      },
+      "config_5": {
+        "name": "Fancoil configurati"
+      },
+      "config_8": {
+        "name": "Fancoil riconosciuti"
+      },
+      "config_9": {
+        "name": "MZC configurati"
+      },
+      "config_15": {
+        "name": "Unità esterne configurate"
+      },
+      "config_10": {
+        "name": "ACS abilitata"
+      },
+      "config_39": {
+        "name": "EXP 1 abilitata"
+      },
+      "config_40": {
+        "name": "EXP 2 abilitata"
+      },
+      "config_41": {
+        "name": "EXP 3 abilitata"
+      },
+      "config_42": {
+        "name": "EXP 4 abilitata"
+      },
+      "config_65": {
+        "name": "EXP circolatore 1 abilitata"
+      },
+      "config_66": {
+        "name": "EXP circolatore 2 abilitata"
+      },
+      "config_67": {
+        "name": "EXP circolatore 3 abilitata"
+      },
+      "config_69": {
+        "name": "REB fancoil configurati"
+      },
+      "config_70": {
+        "name": "REB MZC configurati"
+      },
+      "config_73": {
+        "name": "FHB abilitato"
+      },
+      "zone_count_0": {
+        "name": "MZC 1 numero zone"
+      },
+      "zone_count_1": {
+        "name": "MZC 2 numero zone"
+      },
+      "zone_count_2": {
+        "name": "MZC 3 numero zone"
+      },
+      "zone_count_3": {
+        "name": "MZC 4 numero zone"
+      },
+      "zone_count_4": {
+        "name": "MZC 5 numero zone"
+      }
+    },
+    "binary_sensor": {
+      "polling_suspended": {
+        "name": "Letture sospese"
+      }
+    },
+    "button": {
+      "restart_scan": {
+        "name": "Riavvia scansione"
+      }
+    },
+    "number": {
+      "heat_setpoint": {
+        "name": "Setpoint caldo forzato"
+      },
+      "cool_setpoint": {
+        "name": "Setpoint freddo forzato"
+      }
+    },
+    "select": {
+      "forced_mode": {
+        "name": "Modo forzato"
+      }
+    },
+    "switch": {
+      "forced_setpoint": {
+        "name": "Forzatura setpoint"
+      }
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Parametri di polling",
+        "description": "Regola quanti cicli falliti sospendono le letture e ogni quanti cicli rileggere la topologia.",
+        "data": {
+          "failure_limit": "Cicli falliti consecutivi prima della sospensione",
+          "scan_every": "Rilettura topologia ogni N cicli"
+        },
+        "data_description": {
+          "failure_limit": "Dopo questo numero di cicli interamente falliti le letture si sospendono e parte il recupero automatico.",
+          "scan_every": "Valori bassi rilevano prima le unità nuove ma aumentano il traffico sul bus."
+        }
+      }
+    }
+  },
+  "issues": {
+    "polling_suspended": {
+      "title": "Letture sospese: {name}",
+      "description": "Il pannello «{name}» non risponde: le letture sono sospese. L'integrazione riprova automaticamente dopo 5, 15, 30 minuti e poi ogni ora. Controlla alimentazione, cablaggio e convertitore, oppure usa il pulsante «Riavvia scansione»."
     }
   }
 }

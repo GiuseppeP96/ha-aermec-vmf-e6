@@ -167,3 +167,51 @@ async def test_diagnostics_redacts_connection_details(hass, entry):
     assert result["polling"]["suspended"] is False
     assert result["polling"]["failure_limit"] == 5
     assert "units" in result and "data" in result
+
+
+async def test_repair_issue_raised_and_cleared(hass, entry, client):
+    from homeassistant.helpers import issue_registry as ir
+
+    coordinator = entry.runtime_data
+    issue_id = f"polling_suspended_{entry.entry_id}"
+    registry = ir.async_get(hass)
+    assert registry.async_get_issue(DOMAIN, issue_id) is None
+
+    client.fail = True
+    for _ in range(5):
+        await coordinator.async_refresh()
+    assert registry.async_get_issue(DOMAIN, issue_id) is not None
+
+    client.fail = False
+    await coordinator.async_restart_scan()
+    assert registry.async_get_issue(DOMAIN, issue_id) is None
+
+
+async def test_options_change_failure_limit(hass, entry, client):
+    result = await hass.config_entries.options.async_init(entry.entry_id)
+    assert result["step_id"] == "init"
+    result = await hass.config_entries.options.async_configure(
+        result["flow_id"], {"failure_limit": 2, "scan_every": 3}
+    )
+    assert result["type"].name == "CREATE_ENTRY"
+    await hass.async_block_till_done()
+    coordinator = entry.runtime_data
+    assert coordinator.breaker.limit == 2
+    assert coordinator.scan_every == 3
+
+
+async def test_only_stale_devices_can_be_removed(hass, entry):
+    from homeassistant.helpers import device_registry as dr
+    from custom_components.aermec_vmf_e6 import async_remove_config_entry_device
+    from custom_components.aermec_vmf_e6.entity import find_device
+
+    registry = dr.async_get(hass)
+    live = find_device(registry, (DOMAIN, f"{entry.entry_id}_fan_3"), entry.entry_id)
+    assert live is not None
+    assert await async_remove_config_entry_device(hass, entry, live) is False
+
+    stale = registry.async_get_or_create(
+        config_entry_id=entry.entry_id,
+        identifiers={(DOMAIN, f"{entry.entry_id}_fan_60")},
+    )
+    assert await async_remove_config_entry_device(hass, entry, stale) is True

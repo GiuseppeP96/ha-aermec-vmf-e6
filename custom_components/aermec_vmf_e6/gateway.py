@@ -2,6 +2,8 @@
 from __future__ import annotations
 
 import asyncio
+from collections.abc import Callable
+from typing import Any
 
 from .protocol import (
     FC_FIELDS, OUTDOOR_FIELDS, MZC_FIELDS, active_units, decode,
@@ -18,17 +20,17 @@ class ResponseError(GatewayError):
 
 
 class Gateway:
-    def __init__(self, factory, slave, write_enabled=False):
+    def __init__(self, factory: Callable[[], Any], slave: int, write_enabled: bool = False) -> None:
         if not 1 <= slave <= 247:
             raise ValueError("Invalid Modbus address")
         self.factory = factory
         self.slave = slave
         self.write_enabled = write_enabled
-        self.client = None
+        self.client: Any = None
         self.lock = asyncio.Lock()
-        self.last_end = None
+        self.last_end: float | None = None
 
-    async def _request(self, method, address, **kwargs):
+    async def _request(self, method: str, address: int, **kwargs: Any) -> Any:
         loop = asyncio.get_running_loop()
         if self.last_end is not None:
             await asyncio.sleep(max(0, 0.150 - (loop.time() - self.last_end)))
@@ -54,20 +56,20 @@ class Gateway:
             raise ResponseError(f"{method} {address}: {response}")
         return response
 
-    async def _registers(self, address, count):
+    async def _registers(self, address: int, count: int) -> list[int]:
         response = await self._request("read_holding_registers", address, count=count)
         values = list(response.registers)
         if len(values) != count:
             raise GatewayError(f"Incomplete registers at {address}")
         return values
 
-    async def _coils(self, address, count):
+    async def _coils(self, address: int, count: int) -> list[bool]:
         response = await self._request("read_coils", address, count=count)
         if len(response.bits) < count:
             raise GatewayError(f"Incomplete coils at {address}")
         return list(response.bits[:count])
 
-    async def scan(self):
+    async def scan(self) -> dict[str, Any]:
         """Read topology and positive active indicators without changing configuration."""
         async with self.lock:
             registers = await self._registers(0, 74)
@@ -82,10 +84,12 @@ class Gateway:
                 "active_mzc": mzc,
             }
 
-    async def snapshot(self, fans, outdoors, mzc):
+    async def snapshot(
+        self, fans: set[int], outdoors: set[int], mzc: set[int]
+    ) -> dict[str, Any]:
         """Read only groups relevant to identified or explicitly confirmed units."""
         async with self.lock:
-            result = {"fan": {}, "outdoor": {}, "mzc": {}, "system": {}}
+            result: dict[str, Any] = {"fan": {}, "outdoor": {}, "mzc": {}, "system": {}}
             requested = bool(fans or outdoors or mzc)
             fields_read = 0
             for name, units, fields in (
@@ -111,7 +115,7 @@ class Gateway:
                 raise GatewayError("No register group could be read")
             return result
 
-    async def probe(self):
+    async def probe(self) -> bool:
         """One minimal read to test whether the line, gateway and panel answer.
 
         A Modbus exception response still proves that the panel is reachable.
@@ -126,7 +130,7 @@ class Gateway:
                 return False
             return True
 
-    async def write_fc(self, unit, field, value):
+    async def write_fc(self, unit: int, field: str, value: Any) -> None:
         """Write only an individual FC override or its documented setpoints."""
         if not self.write_enabled:
             raise GatewayError("Writes are disabled")
@@ -152,7 +156,7 @@ class Gateway:
         async with self.lock:
             await self._request("write_register", FC_FIELDS[field] + unit - 1, value=raw)
 
-    def close(self):
+    def close(self) -> None:
         if self.client is not None:
             self.client.close()
             self.client = None

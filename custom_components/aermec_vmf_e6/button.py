@@ -1,13 +1,20 @@
 """Manual restart of the VMF-E6 topology scan."""
-from homeassistant.components.button import ButtonEntity
-from homeassistant.helpers.entity import EntityCategory
+from __future__ import annotations
 
+from homeassistant.components.button import ButtonEntity
+from homeassistant.const import EntityCategory
+from homeassistant.core import HomeAssistant
+from homeassistant.helpers.entity_platform import AddEntitiesCallback
+
+from .coordinator import VMFConfigEntry, VMFCoordinator
 from .entity import VMFEntity
 
 PARALLEL_UPDATES = 1
 
 
-async def async_setup_entry(hass, entry, async_add_entities):
+async def async_setup_entry(
+    hass: HomeAssistant, entry: VMFConfigEntry, async_add_entities: AddEntitiesCallback
+) -> None:
     async_add_entities([RestartScan(entry.runtime_data)])
 
 
@@ -16,13 +23,13 @@ class RestartScan(VMFEntity, ButtonEntity):
 
     _attr_entity_category = EntityCategory.CONFIG
 
-    def __init__(self, coordinator):
-        super().__init__(coordinator, "system", 0, "restart_scan", "Riavvia scansione")
+    def __init__(self, coordinator: VMFCoordinator) -> None:
+        super().__init__(coordinator, "system", 0, "restart_scan")
 
     @property
-    def available(self):
+    def available(self) -> bool:
         # Must stay usable while polling is suspended and updates are failing.
         return True
 
-    async def async_press(self):
+    async def async_press(self) -> None:
         await self.coordinator.async_restart_scan()
