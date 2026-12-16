@@ -16,6 +16,16 @@ Una risposta ai registri non garantisce la comunicazione con una specifica unit�
 
 Sono esposti sensori principali, conteggi e abilitazioni. Le espansioni, ACS e REB non sono ancora rappresentati come dispositivi completi. Nomi delle zone e programmi orari non sono implementati.
 
+## Sospensione delle letture e riavvio della scansione
+
+Se 5 cicli di aggiornamento consecutivi falliscono interamente (connessione, timeout o topologia non valida), l'integrazione **sospende il polling** e non interroga più il bus, per non insistere su una linea guasta o occupata da un altro master. Un singolo gruppo di registri illeggibile non conta come fallimento del ciclo.
+
+- Il sensore diagnostico **Letture sospese** diventa attivo e riporta il numero di fallimenti consecutivi.
+- Il pulsante **Riavvia scansione** azzera il contatore, rilegge la topologia e riprende il polling. Resta disponibile anche durante la sospensione.
+- La topologia viene riletta al primo ciclo e poi ogni 10 cicli; le unità già osservate restano memorizzate.
+
+Il limite di 5 fallimenti è fisso nel codice (`FAILURE_LIMIT` in `protocol.py`) e non ancora configurabile da interfaccia. Il comportamento è coperto solo da test offline sulla logica, non verificato in Home Assistant.
+
 ## Installazione tramite HACS (repository personalizzato)
 
 1. In HACS apri il menu **⋮** → **Repository personalizzati**.

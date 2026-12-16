@@ -1,7 +1,7 @@
 {
   "domain": "aermec_vmf_e6",
   "name": "Aermec VMF-E6",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "config_flow": true,
   "documentation": "https://github.com/GiuseppeP96/ha-aermec-vmf-e6",
   "issue_tracker": "https://github.com/GiuseppeP96/ha-aermec-vmf-e6/issues",

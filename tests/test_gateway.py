@@ -83,6 +83,31 @@ class ProtocolTest(unittest.TestCase):
         self.assertEqual(cycles, [0, 10, 20])
         self.assertEqual([c for c in range(6) if protocol.should_scan(c, 2)], [0, 2, 4])
 
+    def test_failure_breaker_trips_once_and_needs_reset(self):
+        breaker = protocol.FailureBreaker(limit=3)
+        self.assertEqual([breaker.record_failure() for _ in range(2)], [False, False])
+        self.assertFalse(breaker.tripped)
+        self.assertTrue(breaker.record_failure())
+        self.assertTrue(breaker.tripped)
+        self.assertFalse(breaker.record_failure())
+        breaker.record_success()
+        self.assertTrue(breaker.tripped)
+        breaker.reset()
+        self.assertFalse(breaker.tripped)
+        self.assertEqual(breaker.failures, 0)
+
+    def test_failure_breaker_success_resets_counter(self):
+        breaker = protocol.FailureBreaker(limit=3)
+        breaker.record_failure()
+        breaker.record_failure()
+        breaker.record_success()
+        self.assertEqual(breaker.failures, 0)
+        breaker.record_failure()
+        breaker.record_failure()
+        self.assertFalse(breaker.tripped)
+        with self.assertRaises(ValueError):
+            protocol.FailureBreaker(limit=0)
+
     def test_incomplete_coils(self):
         with self.assertRaises(ValueError):
             protocol.active_units([False] * 93)

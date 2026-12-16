@@ -12,10 +12,13 @@ from homeassistant.helpers.storage import Store
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 
 from .gateway import Gateway, GatewayError
-from .protocol import parse_units, should_scan
+from .protocol import FailureBreaker, parse_units, should_scan
 
 DOMAIN = "aermec_vmf_e6"
-PLATFORMS = [Platform.SENSOR, Platform.NUMBER, Platform.SWITCH, Platform.SELECT]
+PLATFORMS = [
+    Platform.SENSOR, Platform.BINARY_SENSOR, Platform.BUTTON,
+    Platform.NUMBER, Platform.SWITCH, Platform.SELECT,
+]
 _LOGGER = logging.getLogger(__name__)
 
 
@@ -44,8 +47,12 @@ class VMFCoordinator(DataUpdateCoordinator):
         self.mzc = self.observed_mzc | parse_units(entry.data.get("mzc", ""), 30)
         self.topology = None
         self._cycle = 0
+        self.breaker = FailureBreaker()
 
     async def _async_update_data(self):
+        if self.breaker.tripped:
+            # Defensive: manual refresh requests must not touch the bus while suspended.
+            raise UpdateFailed("Letture sospese dopo troppi errori: usare 'Riavvia scansione'")
         try:
             async with asyncio.timeout(120):
                 # The topology is re-read on the first cycle, every N cycles, or
@@ -66,9 +73,27 @@ class VMFCoordinator(DataUpdateCoordinator):
                 self.fans, self.mzc = fans, mzc
                 self.topology = topology
                 values["topology"] = topology
+                self.breaker.record_success()
                 return values
         except (GatewayError, OSError, ValueError, TimeoutError) as err:
+            if self.breaker.record_failure():
+                # Stop polling entirely: a dead bus is not hammered until the user restarts.
+                self.update_interval = None
+                self.topology = None
+                _LOGGER.error(
+                    "VMF-E6: %s consecutive failed cycles, polling suspended. "
+                    "Press 'Riavvia scansione' to resume. Last error: %s",
+                    self.breaker.limit, err,
+                )
             raise UpdateFailed(f"VMF-E6 communication error: {err}") from err
+
+    async def async_restart_scan(self):
+        """Clear the failure state, force a topology re-read and resume polling."""
+        self.breaker.reset()
+        self.topology = None
+        self._cycle = 0
+        self.update_interval = timedelta(seconds=self.entry.data["interval"])
+        await self.async_refresh()
 
 
 async def async_setup_entry(hass, entry):

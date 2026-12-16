@@ -39,6 +39,43 @@ def should_scan(cycle, every=TOPOLOGY_SCAN_EVERY):
     return cycle % every == 0
 
 
+FAILURE_LIMIT = 5
+
+
+class FailureBreaker:
+    """Suspend polling after too many consecutive failed update cycles.
+
+    Only whole-cycle failures count (connection, timeout, malformed topology);
+    a single unreadable register group does not. Once tripped it stays tripped
+    until reset() is called explicitly, so a dead bus is not hammered forever.
+    """
+
+    def __init__(self, limit=FAILURE_LIMIT):
+        if limit < 1:
+            raise ValueError("Failure limit must be at least 1")
+        self.limit = limit
+        self.failures = 0
+        self.tripped = False
+
+    def record_failure(self):
+        """Register a failed cycle; return True only when this call trips the breaker."""
+        if self.tripped:
+            return False
+        self.failures += 1
+        if self.failures >= self.limit:
+            self.tripped = True
+            return True
+        return False
+
+    def record_success(self):
+        if not self.tripped:
+            self.failures = 0
+
+    def reset(self):
+        self.failures = 0
+        self.tripped = False
+
+
 def parse_units(value, maximum):
     """Parse a comma-separated list of explicitly confirmed addresses."""
     result = set()
