@@ -86,6 +86,8 @@ class Gateway:
         """Read only groups relevant to identified or explicitly confirmed units."""
         async with self.lock:
             result = {"fan": {}, "outdoor": {}, "mzc": {}, "system": {}}
+            requested = bool(fans or outdoors or mzc)
+            fields_read = 0
             for name, units, fields in (
                 ("fan", fans, FC_FIELDS),
                 ("outdoor", outdoors, OUTDOOR_FIELDS),
@@ -103,7 +105,26 @@ class Gateway:
                         continue
                     for unit in units:
                         result[name][unit][field] = decode(field, values[unit - first])
+                    fields_read += 1
+            if requested and not fields_read:
+                # Every group was refused: treat as a failed cycle, not as empty data.
+                raise GatewayError("No register group could be read")
             return result
+
+    async def probe(self):
+        """One minimal read to test whether the line, gateway and panel answer.
+
+        A Modbus exception response still proves that the panel is reachable.
+        Returns True if something answered, False on any transport failure.
+        """
+        async with self.lock:
+            try:
+                await self._registers(0, 1)
+            except ResponseError:
+                return True
+            except GatewayError:
+                return False
+            return True
 
     async def write_fc(self, unit, field, value):
         """Write only an individual FC override or its documented setpoints."""

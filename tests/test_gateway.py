@@ -45,7 +45,7 @@ class Client:
         if address == self.error_address:
             return Response(error=True)
         values = [0] * count
-        if address == 0:
+        if address == 0 and count >= 16:
             values[5] = 2
             values[8] = 1
             values[15] = 1
@@ -108,6 +108,12 @@ class ProtocolTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             protocol.FailureBreaker(limit=0)
 
+    def test_probe_delay_grows_then_repeats_hourly(self):
+        self.assertEqual([protocol.probe_delay(n) for n in range(7)],
+                         [300, 900, 1800, 3600, 3600, 3600, 3600])
+        with self.assertRaises(ValueError):
+            protocol.probe_delay(-1)
+
     def test_incomplete_coils(self):
         with self.assertRaises(ValueError):
             protocol.active_units([False] * 93)
@@ -141,6 +147,43 @@ class GatewayTest(unittest.IsolatedAsyncioTestCase):
         self.assertNotIn("temperature", result["fan"][64])
         self.assertEqual(result["fan"][3]["season"], 0)
         self.assertIn(("read", 224), [(call[1], call[2]) for call in client.calls])
+
+    async def test_snapshot_fails_when_every_group_is_refused(self):
+        client = Client()
+        client.error_address = None
+
+        async def refuse(address, **kwargs):
+            return Response(error=True)
+
+        client.read_holding_registers = refuse
+        gw = gateway.Gateway(lambda: client, 1)
+        with self.assertRaises(gateway.GatewayError):
+            await gw.snapshot({3}, set(), set())
+
+    async def test_snapshot_without_units_is_not_a_failure(self):
+        gw = gateway.Gateway(lambda: Client(), 1)
+        result = await gw.snapshot(set(), set(), set())
+        self.assertEqual(result["fan"], {})
+
+    async def test_probe_true_when_panel_answers(self):
+        client = Client()
+        gw = gateway.Gateway(lambda: client, 1)
+        self.assertTrue(await gw.probe())
+        self.assertEqual(client.calls[0][2], 0)
+
+    async def test_probe_true_on_exception_response(self):
+        client = Client()
+        client.error_address = 0
+        gw = gateway.Gateway(lambda: client, 1)
+        self.assertTrue(await gw.probe())
+
+    async def test_probe_false_on_transport_failure(self):
+        class Dead(Client):
+            async def connect(self):
+                return False
+
+        gw = gateway.Gateway(lambda: Dead(), 1)
+        self.assertFalse(await gw.probe())
 
     async def test_writes_disabled_and_validated(self):
         client = Client()

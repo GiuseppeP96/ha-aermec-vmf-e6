@@ -40,6 +40,16 @@ def should_scan(cycle, every=TOPOLOGY_SCAN_EVERY):
 
 
 FAILURE_LIMIT = 5
+# Seconds before each automatic recovery probe after polling is suspended.
+# The last value repeats, so the probe never runs more often than hourly.
+PROBE_DELAYS = (300, 900, 1800, 3600)
+
+
+def probe_delay(attempt, delays=PROBE_DELAYS):
+    """Delay before probe number `attempt` (0-based), capped at the last value."""
+    if attempt < 0:
+        raise ValueError("Attempt must not be negative")
+    return delays[min(attempt, len(delays) - 1)]
 
 
 class FailureBreaker:

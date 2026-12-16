@@ -18,10 +18,14 @@ Sono esposti sensori principali, conteggi e abilitazioni. Le espansioni, ACS e R
 
 ## Sospensione delle letture e riavvio della scansione
 
-Se 5 cicli di aggiornamento consecutivi falliscono interamente (connessione, timeout o topologia non valida), l'integrazione **sospende il polling** e non interroga più il bus, per non insistere su una linea guasta o occupata da un altro master. Un singolo gruppo di registri illeggibile non conta come fallimento del ciclo.
+Se 5 cicli di aggiornamento consecutivi falliscono interamente, l'integrazione **sospende il polling** e non interroga più il bus, per non insistere su una linea guasta o occupata da un altro master.
+
+**Conta come ciclo fallito:** errore di trasporto (connessione rifiutata, timeout, nessuna risposta), risposta incompleta, topologia non valida, exception response Modbus durante la scansione, oppure **nessun gruppo di registri leggibile** nello snapshot.
+**Non conta:** un'exception response Modbus su uno o più gruppi di registri, finché almeno un gruppo viene letto (i campi non letti risultano non disponibili). Un timeout, invece, fa fallire l'intero ciclo anche se riguarda una sola unità.
 
 - Il sensore diagnostico **Letture sospese** diventa attivo e riporta il numero di fallimenti consecutivi.
 - Il pulsante **Riavvia scansione** azzera il contatore, rilegge la topologia e riprende il polling. Resta disponibile anche durante la sospensione.
+- **Recupero automatico:** durante la sospensione viene eseguita una sola lettura di prova (un registro) dopo 5, 15, 30 minuti e poi **ogni ora, senza fermarsi**. Se il pannello risponde (anche con un'exception response Modbus) il polling riprende e la topologia viene riletta. Il contatore dei tentativi si azzera quando un aggiornamento completo riesce.
 - La topologia viene riletta al primo ciclo e poi ogni 10 cicli; le unità già osservate restano memorizzate.
 
 Il limite di 5 fallimenti è fisso nel codice (`FAILURE_LIMIT` in `protocol.py`) e non ancora configurabile da interfaccia. Il comportamento è coperto solo da test offline sulla logica, non verificato in Home Assistant.

@@ -8,11 +8,12 @@ import logging
 from pymodbus.client import AsyncModbusSerialClient, AsyncModbusTcpClient
 from pymodbus.framer import FramerType
 from homeassistant.const import Platform
+from homeassistant.helpers.event import async_call_later
 from homeassistant.helpers.storage import Store
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 
 from .gateway import Gateway, GatewayError
-from .protocol import FailureBreaker, parse_units, should_scan
+from .protocol import FailureBreaker, parse_units, probe_delay, should_scan
 
 DOMAIN = "aermec_vmf_e6"
 PLATFORMS = [
@@ -48,6 +49,36 @@ class VMFCoordinator(DataUpdateCoordinator):
         self.topology = None
         self._cycle = 0
         self.breaker = FailureBreaker()
+        self._probe_attempt = 0
+        self._cancel_probe = None
+
+    def _schedule_probe(self):
+        self._cancel_probe_timer()
+        delay = probe_delay(self._probe_attempt)
+        _LOGGER.info("VMF-E6: next automatic recovery probe in %s s", delay)
+        self._cancel_probe = async_call_later(self.hass, delay, self._async_probe)
+
+    def _cancel_probe_timer(self):
+        if self._cancel_probe is not None:
+            self._cancel_probe()
+            self._cancel_probe = None
+
+    async def _async_probe(self, _now):
+        """Single minimal read while suspended; resume only if the panel answers."""
+        self._cancel_probe = None
+        if not self.breaker.tripped:
+            return
+        if await self.gateway.probe():
+            _LOGGER.info("VMF-E6: panel answers again, resuming polling")
+            await self.async_restart_scan()
+        else:
+            self._probe_attempt += 1
+        if self.breaker.tripped:
+            self._schedule_probe()
+
+    async def async_shutdown(self):
+        self._cancel_probe_timer()
+        await super().async_shutdown()
 
     async def _async_update_data(self):
         if self.breaker.tripped:
@@ -74,6 +105,7 @@ class VMFCoordinator(DataUpdateCoordinator):
                 self.topology = topology
                 values["topology"] = topology
                 self.breaker.record_success()
+                self._probe_attempt = 0
                 return values
         except (GatewayError, OSError, ValueError, TimeoutError) as err:
             if self.breaker.record_failure():
@@ -85,10 +117,12 @@ class VMFCoordinator(DataUpdateCoordinator):
                     "Press 'Riavvia scansione' to resume. Last error: %s",
                     self.breaker.limit, err,
                 )
+                self._schedule_probe()
             raise UpdateFailed(f"VMF-E6 communication error: {err}") from err
 
     async def async_restart_scan(self):
         """Clear the failure state, force a topology re-read and resume polling."""
+        self._cancel_probe_timer()
         self.breaker.reset()
         self.topology = None
         self._cycle = 0
