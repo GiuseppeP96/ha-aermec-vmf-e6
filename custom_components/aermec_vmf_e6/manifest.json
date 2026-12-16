@@ -1,6 +1,9 @@
 {
   "domain": "aermec_vmf_e6",
   "name": "Aermec VMF-E6",
+  "categories": [
+    "climate"
+  ],
   "codeowners": [
     "@GiuseppeP96"
   ],
