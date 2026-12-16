@@ -3,7 +3,7 @@
     "step": {
       "user": {
         "title": "Aermec VMF-E6",
-        "description": "Manual addresses are confirmed by the user, not automatically verified. Separate them with commas. For MZC use the zone index 1-30 (six zones per MZC).",
+        "description": "Fan coils and MZC zones are optional: active ones are detected automatically during the scan, but it is best to list them anyway because a unit that is not active at that moment may not appear. Outdoor units CANNOT be detected: if the field is left empty no outdoor unit entities will be created. Separate addresses with commas (e.g. 1,2,5). You can change them later via \"Reconfigure\".",
         "data": {
           "name": "Name",
           "transport": "Transport: tcp, rtu_tcp or serial",
@@ -20,9 +20,9 @@
           "slave": "Modbus address of the panel (1-247).",
           "interval": "Seconds between two reads (minimum 30).",
           "write_enabled": "Enable experimental commands. Keep off until read-only testing is done.",
-          "fans": "Addresses 1-64 separated by commas, e.g. 1,2,5.",
-          "outdoors": "Addresses 1-4 separated by commas. The panel does not report outdoor unit presence.",
-          "mzc": "Zone indexes 1-30 separated by commas (six zones per MZC)."
+          "fans": "Optional but recommended. Addresses 1-64 separated by commas, e.g. 1,2,5. Added to the automatically detected fan coils.",
+          "outdoors": "Required if you want outdoor units: they are not detected automatically and, if empty, no entities are created. Addresses 1-4 separated by commas.",
+          "mzc": "Optional but recommended. Zone indexes 1-30 separated by commas: index = (MZC number - 1) * 6 + zone number."
         }
       },
       "user_connection": {
@@ -42,7 +42,7 @@
       },
       "reconfigure": {
         "title": "Reconfigure Aermec VMF-E6",
-        "description": "Addresses separated by commas. An address observed as active stays stored even after it has been switched off.",
+        "description": "The addresses you list are added to the units already detected automatically, which stay stored and cannot be removed from here. Separate addresses with commas.",
         "data": {
           "name": "Name",
           "transport": "Transport",
@@ -59,9 +59,9 @@
           "slave": "Modbus address of the panel (1-247).",
           "interval": "Seconds between two reads (minimum 30).",
           "write_enabled": "Enable experimental commands. Keep off until read-only testing is done.",
-          "fans": "Addresses 1-64 separated by commas, e.g. 1,2,5.",
-          "outdoors": "Addresses 1-4 separated by commas. The panel does not report outdoor unit presence.",
-          "mzc": "Zone indexes 1-30 separated by commas (six zones per MZC)."
+          "fans": "Optional but recommended. Addresses 1-64 separated by commas, e.g. 1,2,5. Added to the automatically detected fan coils.",
+          "outdoors": "Required if you want outdoor units: they are not detected automatically and, if empty, no entities are created. Addresses 1-4 separated by commas.",
+          "mzc": "Optional but recommended. Zone indexes 1-30 separated by commas: index = (MZC number - 1) * 6 + zone number."
         }
       },
       "reconfigure_connection": {

@@ -6,6 +6,18 @@
 
 Il VMF-E6 usa Modbus RTU seriale, 8N2, baud rate configurabile: 2400, 4800, 9600 o 19200. Per Modbus TCP serve un gateway compatibile TCP/RTU; RTU su TCP è una modalità distinta. Configurare anche l'indirizzo del pannello. L'integrazione serializza le proprie richieste e attende almeno 150 ms tra esse. Non utilizzare altri master o client contemporaneamente sulla stessa linea.
 
+## Cosa indicare in fase di configurazione
+
+| Elemento | Campo | Rilevamento automatico | Cosa fare |
+|---|---|---|---|
+| Unità esterne (1-4) | "Indirizzi unità esterne confermati" | **No**: il manuale non documenta un indicatore di presenza | **Indicarle**: se il campo è vuoto non viene creata nessuna entità per le unità esterne. |
+| Fancoil (1-64) | "Indirizzi fancoil confermati" | Parziale: vengono create le unità con bit "attivo" durante la scansione | Opzionale, ma **consigliato indicarli comunque**: un fancoil non attivo in quel momento può non comparire. |
+| Zone MZC (1-30) | "Indici zone MZC confermati" | Parziale, come i fancoil | Opzionale, ma consigliato indicarle. |
+
+Gli indirizzi si separano con virgole, ad esempio `1,2,5`. Il campo vuoto è accettato dal form.
+
+**Modifica successiva:** da **Dispositivi e servizi** → integrazione → **Riconfigura** si possono cambiare gli indirizzi senza cancellare e ricreare l'integrazione. Gli indirizzi aggiunti manualmente si possono anche togliere. **Limite noto:** un'unità rilevata automaticamente resta memorizzata e non si può rimuovere dal campo; per eliminarla oggi occorre cancellare e ricreare l'integrazione.
+
 ## Rilevamento e limiti
 
 La scansione legge i conteggi di configurazione del pannello e i bit di attività dei fancoil e delle zone MZC. Un bit attivo è considerato un'indicazione positiva, da verificare su impianto, non una prova garantita di presenza fisica. Un bit inattivo **non** indica necessariamente assenza. Gli indirizzi osservati attivi vengono conservati anche dopo la disattivazione; un errore di lettura non elimina le unità. I conteggi non identificano gli indirizzi individuali.
@@ -28,7 +40,7 @@ Se 5 cicli di aggiornamento consecutivi falliscono interamente, l'integrazione *
 - **Recupero automatico:** durante la sospensione viene eseguita una sola lettura di prova (un registro) dopo 5, 15, 30 minuti e poi **ogni ora, senza fermarsi**. Se il pannello risponde (anche con un'exception response Modbus) il polling riprende e la topologia viene riletta. Il contatore dei tentativi si azzera quando un aggiornamento completo riesce.
 - La topologia viene riletta al primo ciclo e poi ogni 10 cicli; le unità già osservate restano memorizzate.
 
-Il limite di 5 fallimenti è fisso nel codice (`FAILURE_LIMIT` in `protocol.py`) e non ancora configurabile da interfaccia. Il comportamento è coperto solo da test offline sulla logica, non verificato in Home Assistant.
+Il limite di fallimenti (predefinito 5) e la frequenza di rilettura della topologia (predefinita 10 cicli) si modificano da **Configura** nella scheda dell'integrazione. Durante la sospensione compare anche una segnalazione in **Riparazioni**, che sparisce al ripristino. I tempi della sonda automatica (5, 15, 30 minuti, poi ogni ora) restano fissi. Il comportamento è coperto da test offline e da test con Home Assistant reale e client Modbus simulato; non è stato verificato su hardware.
 
 ## Installazione tramite HACS (repository personalizzato)
 

@@ -3,7 +3,7 @@
     "step": {
       "user": {
         "title": "Aermec VMF-E6",
-        "description": "Gli indirizzi manuali sono confermati dall'utente, non automaticamente verificati. Separarli con virgole. Per MZC usare indice zona 1–30 (sei zone per MZC).",
+        "description": "Fancoil e zone MZC sono opzionali: quelli attivi vengono rilevati automaticamente durante la scansione, ma conviene indicarli comunque perché un'unità non attiva in quel momento può non comparire. Le unità esterne NON sono rilevabili: se il campo resta vuoto non verrà creata nessuna entità per le unità esterne. Separare gli indirizzi con virgole (es. 1,2,5). Si potranno modificare in seguito da «Riconfigura».",
         "data": {
           "name": "Nome",
           "transport": "Trasporto: tcp, rtu_tcp o serial",
@@ -20,9 +20,9 @@
           "slave": "Indirizzo Modbus del pannello (1-247).",
           "interval": "Secondi tra due letture (minimo 30).",
           "write_enabled": "Abilita i comandi sperimentali. Lasciare disattivato fino al collaudo in sola lettura.",
-          "fans": "Indirizzi 1-64 separati da virgole, ad esempio 1,2,5.",
-          "outdoors": "Indirizzi 1-4 separati da virgole. Il pannello non indica la presenza delle unità esterne.",
-          "mzc": "Indici zona 1-30 separati da virgole (sei zone per MZC)."
+          "fans": "Opzionale, ma consigliato. Indirizzi 1-64 separati da virgole, ad esempio 1,2,5. Si sommano ai fancoil rilevati automaticamente.",
+          "outdoors": "Da indicare se si vogliono le unità esterne: non vengono rilevate automaticamente e, se vuoto, non viene creata nessuna entità. Indirizzi 1-4 separati da virgole.",
+          "mzc": "Opzionale, ma consigliato. Indici zona 1-30 separati da virgole: indice = (numero MZC - 1) * 6 + numero zona."
         }
       },
       "user_connection": {
@@ -42,7 +42,7 @@
       },
       "reconfigure": {
         "title": "Riconfigura Aermec VMF-E6",
-        "description": "Indirizzi separati da virgole. Un indirizzo osservato attivo resta memorizzato anche dopo essere stato spento.",
+        "description": "Gli indirizzi indicati si sommano alle unità già rilevate automaticamente, che restano memorizzate e non si possono togliere da qui. Separare gli indirizzi con virgole.",
         "data": {
           "name": "Nome",
           "transport": "Trasporto",
@@ -59,9 +59,9 @@
           "slave": "Indirizzo Modbus del pannello (1-247).",
           "interval": "Secondi tra due letture (minimo 30).",
           "write_enabled": "Abilita i comandi sperimentali. Lasciare disattivato fino al collaudo in sola lettura.",
-          "fans": "Indirizzi 1-64 separati da virgole, ad esempio 1,2,5.",
-          "outdoors": "Indirizzi 1-4 separati da virgole. Il pannello non indica la presenza delle unità esterne.",
-          "mzc": "Indici zona 1-30 separati da virgole (sei zone per MZC)."
+          "fans": "Opzionale, ma consigliato. Indirizzi 1-64 separati da virgole, ad esempio 1,2,5. Si sommano ai fancoil rilevati automaticamente.",
+          "outdoors": "Da indicare se si vogliono le unità esterne: non vengono rilevate automaticamente e, se vuoto, non viene creata nessuna entità. Indirizzi 1-4 separati da virgole.",
+          "mzc": "Opzionale, ma consigliato. Indici zona 1-30 separati da virgole: indice = (numero MZC - 1) * 6 + numero zona."
         }
       },
       "reconfigure_connection": {
