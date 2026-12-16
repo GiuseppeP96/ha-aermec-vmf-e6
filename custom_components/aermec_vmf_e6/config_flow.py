@@ -4,9 +4,8 @@ from __future__ import annotations
 import voluptuous as vol
 from homeassistant import config_entries
 
+from .const import DOMAIN
 from .protocol import parse_units
-
-DOMAIN = "aermec_vmf_e6"
 
 
 def settings(defaults):
@@ -32,6 +31,20 @@ def connection(transport, defaults):
         vol.Required("host", default=defaults.get("host", "")): vol.All(str, vol.Length(min=1)),
         vol.Required("port", default=defaults.get("port", 502)): vol.All(vol.Coerce(int), vol.Range(min=1, max=65535)),
     })
+
+
+async def async_test_connection(data):
+    """Return None if the panel answers a minimal read, otherwise an error key."""
+    from .client import make_client
+    from .gateway import Gateway
+
+    gateway = Gateway(lambda: make_client(data), data["slave"])
+    try:
+        return None if await gateway.probe() else "cannot_connect"
+    except Exception:  # noqa: BLE001 - any failure must surface as a form error
+        return "cannot_connect"
+    finally:
+        gateway.close()
 
 
 def identity(data):
@@ -76,9 +89,16 @@ class VMFConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             if reconfigure:
                 if any(other.entry_id != entry.entry_id and other.unique_id == unique_id for other in self._async_current_entries()):
                     return self.async_abort(reason="already_configured")
+            else:
+                await self.async_set_unique_id(unique_id)
+                self._abort_if_unique_id_configured()
+            if error := await async_test_connection(data):
+                return self.async_show_form(
+                    step_id=step, errors={"base": error},
+                    data_schema=connection(self._settings["transport"], user_input),
+                )
+            if reconfigure:
                 return self.async_update_reload_and_abort(entry, data=data, unique_id=unique_id, title=data["name"])
-            await self.async_set_unique_id(unique_id)
-            self._abort_if_unique_id_configured()
             return self.async_create_entry(title=data["name"], data=data)
         defaults = entry.data if entry and entry.data["transport"] == self._settings["transport"] else {}
         return self.async_show_form(step_id=step, data_schema=connection(self._settings["transport"], defaults))

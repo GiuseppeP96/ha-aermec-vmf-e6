@@ -5,13 +5,12 @@ import asyncio
 from datetime import timedelta
 import logging
 
-from pymodbus.client import AsyncModbusSerialClient, AsyncModbusTcpClient
-from pymodbus.framer import FramerType
 from homeassistant.const import Platform
 from homeassistant.helpers.event import async_call_later
 from homeassistant.helpers.storage import Store
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 
+from .client import make_client
 from .const import DOMAIN
 from .entity import register_panel_device
 from .gateway import Gateway, GatewayError
@@ -22,18 +21,6 @@ PLATFORMS = [
     Platform.NUMBER, Platform.SWITCH, Platform.SELECT,
 ]
 _LOGGER = logging.getLogger(__name__)
-
-
-def make_client(data):
-    if data["transport"] == "serial":
-        return AsyncModbusSerialClient(
-            port=data["serial_port"], baudrate=data["baudrate"], bytesize=8,
-            parity="N", stopbits=2, timeout=3, retries=0,
-        )
-    kwargs = {"host": data["host"], "port": data["port"], "timeout": 3, "retries": 0}
-    if data["transport"] == "rtu_tcp":
-        kwargs["framer"] = FramerType.RTU
-    return AsyncModbusTcpClient(**kwargs)
 
 
 class VMFCoordinator(DataUpdateCoordinator):

@@ -6,6 +6,8 @@ from homeassistant.helpers.entity import EntityCategory
 from .entity import VMFEntity, add_dynamic
 from .gateway import GatewayError
 
+PARALLEL_UPDATES = 1
+
 
 async def async_setup_entry(hass, entry, async_add_entities):
     if not entry.data.get("write_enabled", False):

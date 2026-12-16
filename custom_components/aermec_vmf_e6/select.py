@@ -8,6 +8,8 @@ from .gateway import GatewayError
 
 OPTIONS = ["Locale", "Spento", "Automatico", "Velocità 1", "Velocità 2", "Velocità 3", "Ausiliario"]
 
+PARALLEL_UPDATES = 1
+
 
 async def async_setup_entry(hass, entry, async_add_entities):
     if not entry.data.get("write_enabled", False):

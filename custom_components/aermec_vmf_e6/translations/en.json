@@ -49,7 +49,8 @@
       }
     },
     "error": {
-      "invalid_units": "Invalid addresses: use comma-separated numbers within the allowed limits."
+      "invalid_units": "Invalid addresses: use comma-separated numbers within the allowed limits.",
+      "cannot_connect": "Cannot communicate with the panel: check address, port and wiring."
     },
     "abort": {
       "already_configured": "Connection already configured.",

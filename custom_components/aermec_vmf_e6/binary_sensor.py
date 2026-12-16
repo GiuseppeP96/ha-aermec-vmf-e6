@@ -4,6 +4,8 @@ from homeassistant.helpers.entity import EntityCategory
 
 from .entity import VMFEntity
 
+PARALLEL_UPDATES = 0
+
 
 async def async_setup_entry(hass, entry, async_add_entities):
     async_add_entities([PollingSuspended(entry.runtime_data)])

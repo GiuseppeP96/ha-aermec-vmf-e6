@@ -4,6 +4,8 @@ from homeassistant.helpers.entity import EntityCategory
 
 from .entity import VMFEntity
 
+PARALLEL_UPDATES = 1
+
 
 async def async_setup_entry(hass, entry, async_add_entities):
     async_add_entities([RestartScan(entry.runtime_data)])
