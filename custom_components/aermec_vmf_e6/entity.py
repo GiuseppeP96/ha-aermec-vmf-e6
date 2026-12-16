@@ -1,8 +1,23 @@
 """Shared entity metadata and dynamic discovery."""
+from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
-from . import DOMAIN
+from .const import DOMAIN
+
+
+def panel_device(coordinator):
+    return DeviceInfo(
+        identifiers={(DOMAIN, coordinator.entry.entry_id)},
+        name=coordinator.entry.title, manufacturer="Aermec", model="VMF-E6",
+    )
+
+
+def register_panel_device(hass, entry, coordinator):
+    """Register the panel first, so child devices can reference its id."""
+    dr.async_get(hass).async_get_or_create(
+        config_entry_id=entry.entry_id, **panel_device(coordinator)
+    )
 
 
 def add_dynamic(coordinator, async_add_entities, factory):
@@ -43,10 +58,14 @@ class VMFEntity(CoordinatorEntity):
                 label = f"MZC {(unit - 1) // 6 + 1} zona {(unit - 1) % 6 + 1}"
             else:
                 label = f"{label} {unit}"
-            self._attr_device_info = DeviceInfo(
+            info = DeviceInfo(
                 identifiers={(DOMAIN, f"{coordinator.entry.entry_id}_{kind}_{unit}")},
-                name=label, manufacturer="Aermec", via_device=panel_id,
+                name=label, manufacturer="Aermec",
             )
+            parent = dr.async_get(coordinator.hass).async_get_device(identifiers={panel_id})
+            if parent is not None:
+                info["via_device_id"] = parent.id
+            self._attr_device_info = info
 
     @property
     def raw_value(self):

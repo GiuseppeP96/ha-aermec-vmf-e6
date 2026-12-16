@@ -12,10 +12,11 @@ from homeassistant.helpers.event import async_call_later
 from homeassistant.helpers.storage import Store
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 
+from .const import DOMAIN
+from .entity import register_panel_device
 from .gateway import Gateway, GatewayError
 from .protocol import FailureBreaker, parse_units, probe_delay, should_scan
 
-DOMAIN = "aermec_vmf_e6"
 PLATFORMS = [
     Platform.SENSOR, Platform.BINARY_SENSOR, Platform.BUTTON,
     Platform.NUMBER, Platform.SWITCH, Platform.SELECT,
@@ -37,7 +38,10 @@ def make_client(data):
 
 class VMFCoordinator(DataUpdateCoordinator):
     def __init__(self, hass, entry, gateway, store, saved):
-        super().__init__(hass, _LOGGER, name=entry.title, update_interval=timedelta(seconds=entry.data["interval"]))
+        super().__init__(
+            hass, _LOGGER, name=entry.title, config_entry=entry,
+            update_interval=timedelta(seconds=entry.data["interval"]),
+        )
         self.entry = entry
         self.gateway = gateway
         self.store = store
@@ -65,7 +69,7 @@ class VMFCoordinator(DataUpdateCoordinator):
 
     async def _async_probe(self, _now):
         """Single minimal read while suspended; resume only if the panel answers."""
-        self._cancel_probe = None
+        self._cancel_probe_timer()
         if not self.breaker.tripped:
             return
         if await self.gateway.probe():
@@ -118,6 +122,9 @@ class VMFCoordinator(DataUpdateCoordinator):
                     self.breaker.limit, err,
                 )
                 self._schedule_probe()
+                # The coordinator only notifies on the first failure: push the
+                # "polling suspended" state to the entities explicitly.
+                self.async_update_listeners()
             raise UpdateFailed(f"VMF-E6 communication error: {err}") from err
 
     async def async_restart_scan(self):
@@ -138,6 +145,8 @@ async def async_setup_entry(hass, entry):
     try:
         await coordinator.async_config_entry_first_refresh()
         entry.runtime_data = coordinator
+        # Panel first: child devices reference it through via_device_id.
+        register_panel_device(hass, entry, coordinator)
         await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     except Exception:
         gateway.close()
