@@ -3,8 +3,9 @@
   "name": "Aermec VMF-E6",
   "version": "0.1.0",
   "config_flow": true,
-  "documentation": "https://www.aermec.com/",
-  "codeowners": [],
+  "documentation": "https://github.com/GiuseppeP96/ha-aermec-vmf-e6",
+  "issue_tracker": "https://github.com/GiuseppeP96/ha-aermec-vmf-e6/issues",
+  "codeowners": ["@GiuseppeP96"],
   "iot_class": "local_polling",
   "requirements": ["pymodbus==3.13.1", "pyserial==3.5"]
 }

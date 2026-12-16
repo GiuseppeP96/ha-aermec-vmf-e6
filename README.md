@@ -16,7 +16,15 @@ Una risposta ai registri non garantisce la comunicazione con una specifica unit�
 
 Sono esposti sensori principali, conteggi e abilitazioni. Le espansioni, ACS e REB non sono ancora rappresentati come dispositivi completi. Nomi delle zone e programmi orari non sono implementati.
 
-## Installazione per sola prova
+## Installazione tramite HACS (repository personalizzato)
+
+1. In HACS apri il menu **⋮** → **Repository personalizzati**.
+2. Inserisci `https://github.com/GiuseppeP96/ha-aermec-vmf-e6` e scegli la categoria **Integrazione**.
+3. Scarica **Aermec VMF-E6**, riavvia Home Assistant e aggiungi l'integrazione da **Dispositivi e servizi**.
+
+Il repository contiene `hacs.json`, `manifest.json` completo e `brand/icon.png`, come richiesto dalla documentazione HACS. L'installazione non è stata ancora provata su un'istanza reale: se HACS segnala un errore di validazione, apri una issue. Il pin `pymodbus==3.13.1` coincide con il vincolo del core di Home Assistant. L'icona è generica e non usa marchi Aermec.
+
+## Installazione manuale per sola prova
 
 Copiare `custom_components/aermec_vmf_e6` in `config/custom_components` di un'istanza Home Assistant di test e riavviare. Aggiungere Aermec VMF-E6 da Dispositivi e servizi. Inserire le impostazioni del gateway e lasciare disabilitate le scritture. Confrontare conteggi, indirizzi, temperature e stati con il pannello. La compatibilità effettiva con la versione Home Assistant e il gateway deve ancora essere verificata.
 

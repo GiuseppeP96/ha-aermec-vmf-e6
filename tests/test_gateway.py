@@ -78,6 +78,11 @@ class ProtocolTest(unittest.TestCase):
         self.assertEqual(protocol.signed_tenths(0xFFF6), -1.0)
         self.assertEqual(protocol.decode("temperature", 225), 22.5)
 
+    def test_topology_scan_schedule(self):
+        cycles = [c for c in range(25) if protocol.should_scan(c)]
+        self.assertEqual(cycles, [0, 10, 20])
+        self.assertEqual([c for c in range(6) if protocol.should_scan(c, 2)], [0, 2, 4])
+
     def test_incomplete_coils(self):
         with self.assertRaises(ValueError):
             protocol.active_units([False] * 93)

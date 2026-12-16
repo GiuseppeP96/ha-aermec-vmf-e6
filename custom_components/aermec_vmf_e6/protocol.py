@@ -31,6 +31,14 @@ TEMPERATURE_FIELDS = {
 }
 
 
+TOPOLOGY_SCAN_EVERY = 10
+
+
+def should_scan(cycle, every=TOPOLOGY_SCAN_EVERY):
+    """Scan the topology on the first cycle and then once every `every` cycles."""
+    return cycle % every == 0
+
+
 def parse_units(value, maximum):
     """Parse a comma-separated list of explicitly confirmed addresses."""
     result = set()

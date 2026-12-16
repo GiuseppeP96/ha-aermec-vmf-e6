@@ -12,7 +12,7 @@ from homeassistant.helpers.storage import Store
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 
 from .gateway import Gateway, GatewayError
-from .protocol import parse_units
+from .protocol import parse_units, should_scan
 
 DOMAIN = "aermec_vmf_e6"
 PLATFORMS = [Platform.SENSOR, Platform.NUMBER, Platform.SWITCH, Platform.SELECT]
@@ -42,11 +42,19 @@ class VMFCoordinator(DataUpdateCoordinator):
         self.fans = self.observed_fans | parse_units(entry.data.get("fans", ""), 64)
         self.outdoors = parse_units(entry.data.get("outdoors", ""), 4)
         self.mzc = self.observed_mzc | parse_units(entry.data.get("mzc", ""), 30)
+        self.topology = None
+        self._cycle = 0
 
     async def _async_update_data(self):
         try:
             async with asyncio.timeout(120):
-                topology = await self.gateway.scan()
+                # The topology is re-read on the first cycle, every N cycles, or
+                # whenever no valid copy is held; other cycles poll values only.
+                if self.topology is None or should_scan(self._cycle):
+                    topology = await self.gateway.scan()
+                else:
+                    topology = self.topology
+                self._cycle += 1
                 observed_fans = self.observed_fans | topology["active_fan"]
                 observed_mzc = self.observed_mzc | topology["active_mzc"]
                 fans = observed_fans | parse_units(self.entry.data.get("fans", ""), 64)
@@ -56,6 +64,7 @@ class VMFCoordinator(DataUpdateCoordinator):
                     await self.store.async_save({"fans": sorted(observed_fans), "mzc": sorted(observed_mzc)})
                 self.observed_fans, self.observed_mzc = observed_fans, observed_mzc
                 self.fans, self.mzc = fans, mzc
+                self.topology = topology
                 values["topology"] = topology
                 return values
         except (GatewayError, OSError, ValueError, TimeoutError) as err:
