@@ -82,7 +82,8 @@
     },
     "error": {
       "invalid_units": "Indirizzi non validi: usare numeri separati da virgole nei limiti previsti.",
-      "cannot_connect": "Impossibile comunicare con il pannello: verifica indirizzo, porta e cablaggio."
+      "cannot_connect": "Impossibile comunicare con il pannello: verifica indirizzo, porta e cablaggio.",
+      "invalid_slave": "Indirizzo Modbus non valido: usare un numero intero da 1 a 247."
     },
     "abort": {
       "already_configured": "Connessione già configurata.",

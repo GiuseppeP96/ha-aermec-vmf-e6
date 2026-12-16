@@ -8,6 +8,7 @@ import probatio as vol
 from homeassistant import config_entries
 from homeassistant.config_entries import ConfigEntry, ConfigFlowResult, OptionsFlowWithReload
 from homeassistant.core import callback
+from homeassistant.helpers.selector import NumberSelector, NumberSelectorConfig, NumberSelectorMode
 
 from .const import (
     DEFAULT_FAILURE_LIMIT,
@@ -23,7 +24,9 @@ def settings(defaults: Mapping[str, Any]) -> vol.Schema:
     return vol.Schema({
         vol.Required("name", default=defaults.get("name", "Aermec VMF-E6")): vol.All(str, vol.Length(min=1)),
         vol.Required("transport", default=defaults.get("transport", "tcp")): vol.In(["tcp", "rtu_tcp", "serial"]),
-        vol.Required("slave", default=defaults.get("slave", 1)): vol.All(vol.Coerce(int), vol.Range(min=1, max=247)),
+        vol.Required("slave", default=defaults.get("slave", 1)): NumberSelector(
+            NumberSelectorConfig(min=1, max=247, step=1, mode=NumberSelectorMode.BOX)
+        ),
         vol.Required("interval", default=defaults.get("interval", 60)): vol.All(vol.Coerce(int), vol.Range(min=30, max=3600)),
         vol.Required("write_enabled", default=defaults.get("write_enabled", False)): bool,
         vol.Optional("fans", default=defaults.get("fans", "")): str,
@@ -106,14 +109,23 @@ class VMFConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
     ) -> ConfigFlowResult:
         errors: dict[str, str] = {}
         if user_input is not None:
-            try:
-                for key, maximum in (("fans", 64), ("outdoors", 4), ("mzc", 30)):
-                    parse_units(user_input.get(key, ""), maximum)
-            except ValueError:
-                errors["base"] = "invalid_units"
+            slave = user_input["slave"]
+            if (
+                isinstance(slave, bool)
+                or not isinstance(slave, (int, float))
+                or not 1 <= slave <= 247
+                or int(slave) != slave
+            ):
+                errors["slave"] = "invalid_slave"
             else:
-                self._settings = user_input
-                return await self._connection_step(f"{step}_connection", None)
+                try:
+                    for key, maximum in (("fans", 64), ("outdoors", 4), ("mzc", 30)):
+                        parse_units(user_input.get(key, ""), maximum)
+                except ValueError:
+                    errors["base"] = "invalid_units"
+                else:
+                    self._settings = {**user_input, "slave": int(slave)}
+                    return await self._connection_step(f"{step}_connection", None)
         return self.async_show_form(step_id=step, data_schema=settings(user_input or defaults), errors=errors)
 
     async def async_step_user_connection(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:

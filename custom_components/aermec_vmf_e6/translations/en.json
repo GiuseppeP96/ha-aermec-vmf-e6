@@ -82,7 +82,8 @@
     },
     "error": {
       "invalid_units": "Invalid addresses: use comma-separated numbers within the allowed limits.",
-      "cannot_connect": "Cannot communicate with the panel: check address, port and wiring."
+      "cannot_connect": "Cannot communicate with the panel: check address, port and wiring.",
+      "invalid_slave": "Invalid Modbus address: use a whole number from 1 to 247."
     },
     "abort": {
       "already_configured": "Connection already configured.",
