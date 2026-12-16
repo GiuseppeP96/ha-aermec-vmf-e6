@@ -4,7 +4,7 @@ from __future__ import annotations
 from collections.abc import Mapping
 from typing import Any
 
-import voluptuous as vol
+import probatio as vol
 from homeassistant import config_entries
 from homeassistant.config_entries import ConfigEntry, ConfigFlowResult, OptionsFlowWithReload
 from homeassistant.core import callback
@@ -19,7 +19,7 @@ from .const import (
 from .protocol import parse_units
 
 
-def settings(defaults: Mapping[str, Any]) -> Any:
+def settings(defaults: Mapping[str, Any]) -> vol.Schema:
     return vol.Schema({
         vol.Required("name", default=defaults.get("name", "Aermec VMF-E6")): vol.All(str, vol.Length(min=1)),
         vol.Required("transport", default=defaults.get("transport", "tcp")): vol.In(["tcp", "rtu_tcp", "serial"]),
@@ -32,7 +32,7 @@ def settings(defaults: Mapping[str, Any]) -> Any:
     })
 
 
-def connection(transport: str, defaults: Mapping[str, Any]) -> Any:
+def connection(transport: str, defaults: Mapping[str, Any]) -> vol.Schema:
     if transport == "serial":
         return vol.Schema({
             vol.Required("serial_port", default=defaults.get("serial_port", "")): vol.All(str, vol.Length(min=1)),
@@ -75,7 +75,7 @@ class VMFOptionsFlow(OptionsFlowWithReload):
                 }
             )
         options = self.config_entry.options
-        schema: Any = vol.Schema({
+        schema = vol.Schema({
             vol.Required(
                 OPT_FAILURE_LIMIT, default=options.get(OPT_FAILURE_LIMIT, DEFAULT_FAILURE_LIMIT)
             ): vol.All(vol.Coerce(int), vol.Range(min=1, max=50)),
