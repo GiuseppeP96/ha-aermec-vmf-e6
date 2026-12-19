@@ -96,4 +96,4 @@ Da Opzioni → «Mirror MQTT» l'integrazione può pubblicare le proprie entità
 
 ## Bus condiviso
 
-Più voci di configurazione sulla stessa porta seriale o sullo stesso convertitore TCP condividono un solo client e si alternano richiesta per richiesta, con la pausa minima tra due richieste che il pannello richiede.
+Più voci di configurazione sulla stessa porta seriale o sullo stesso convertitore TCP condividono un solo client e si alternano richiesta per richiesta, anche con le altre integrazioni Modbus (MINIMODBUS10, temperature collector, relè Waveshare), con la pausa minima tra due richieste che il pannello richiede.
