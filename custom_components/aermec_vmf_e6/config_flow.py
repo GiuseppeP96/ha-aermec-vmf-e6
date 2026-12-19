@@ -6,10 +6,11 @@ from typing import Any
 
 import probatio as vol
 from homeassistant import config_entries
-from homeassistant.config_entries import ConfigEntry, ConfigFlowResult, OptionsFlowWithReload
+from homeassistant.config_entries import ConfigEntry, ConfigFlowResult
 from homeassistant.core import callback
 from homeassistant.helpers.selector import NumberSelector, NumberSelectorConfig, NumberSelectorMode
 
+from .cloud_mqtt import MqttOptionsFlow
 from .const import (
     DEFAULT_FAILURE_LIMIT,
     DEFAULT_SCAN_EVERY,
@@ -66,13 +67,14 @@ def identity(data: Mapping[str, Any]) -> str:
     return f'{data["transport"]}:{endpoint}:{data["slave"]}'
 
 
-class VMFOptionsFlow(OptionsFlowWithReload):
+class VMFOptionsFlow(MqttOptionsFlow):
     """Tune the failure threshold and the topology scan frequency from the UI."""
 
-    async def async_step_init(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+    async def async_step_polling(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         if user_input is not None:
             return self.async_create_entry(
                 data={
+                    **self.config_entry.options,
                     OPT_FAILURE_LIMIT: int(user_input[OPT_FAILURE_LIMIT]),
                     OPT_SCAN_EVERY: int(user_input[OPT_SCAN_EVERY]),
                 }
@@ -86,7 +88,7 @@ class VMFOptionsFlow(OptionsFlowWithReload):
                 OPT_SCAN_EVERY, default=options.get(OPT_SCAN_EVERY, DEFAULT_SCAN_EVERY)
             ): vol.All(vol.Coerce(int), vol.Range(min=1, max=1000)),
         })
-        return self.async_show_form(step_id="init", data_schema=schema)
+        return self.async_show_form(step_id="polling", data_schema=schema)
 
 
 class VMFConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):

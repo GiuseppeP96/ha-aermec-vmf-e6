@@ -5,10 +5,15 @@ import asyncio
 from collections.abc import Callable
 from typing import Any
 
+from .modbus_line import ModbusLine
 from .protocol import (
     FC_FIELDS, OUTDOOR_FIELDS, MZC_FIELDS, active_units, decode,
     validate_configuration,
 )
+
+
+# The panel needs a pause between two requests.
+MIN_GAP = 0.150
 
 
 class GatewayError(Exception):
@@ -20,38 +25,45 @@ class ResponseError(GatewayError):
 
 
 class Gateway:
-    def __init__(self, factory: Callable[[], Any], slave: int, write_enabled: bool = False) -> None:
+    def __init__(
+        self, factory: Callable[[], Any], slave: int, write_enabled: bool = False,
+        line: ModbusLine | None = None,
+    ) -> None:
         if not 1 <= slave <= 247:
             raise ValueError("Invalid Modbus address")
-        self.factory = factory
+        # `line` is shared by every gateway on the same physical bus.
+        self.line = line if line is not None else ModbusLine(factory)
         self.slave = slave
         self.write_enabled = write_enabled
-        self.client: Any = None
         self.lock = asyncio.Lock()
-        self.last_end: float | None = None
+
+    @property
+    def client(self) -> Any:
+        return self.line.client
 
     async def _request(self, method: str, address: int, **kwargs: Any) -> Any:
         loop = asyncio.get_running_loop()
-        if self.last_end is not None:
-            await asyncio.sleep(max(0, 0.150 - (loop.time() - self.last_end)))
-        try:
-            if self.client is None:
-                self.client = self.factory()
-            if not self.client.connected and not await self.client.connect():
-                raise GatewayError("Connection failed")
-            response = await getattr(self.client, method)(
-                address, device_id=self.slave, **kwargs
-            )
-            if response is None:
-                raise GatewayError("Missing response")
-        except asyncio.CancelledError:
-            self.close()
-            raise
-        except Exception as err:
-            self.close()
-            raise GatewayError(f"{method} {address}: {err}") from err
-        finally:
-            self.last_end = loop.time()
+        line = self.line
+        async with line.lock:
+            if line.last_end is not None:
+                await asyncio.sleep(max(0, MIN_GAP - (loop.time() - line.last_end)))
+            try:
+                client = line.get_client()
+                if not client.connected and not await client.connect():
+                    raise GatewayError("Connection failed")
+                response = await getattr(client, method)(
+                    address, device_id=self.slave, **kwargs
+                )
+                if response is None:
+                    raise GatewayError("Missing response")
+            except asyncio.CancelledError:
+                line.discard()
+                raise
+            except Exception as err:
+                line.discard()
+                raise GatewayError(f"{method} {address}: {err}") from err
+            finally:
+                line.last_end = loop.time()
         if response.isError():
             raise ResponseError(f"{method} {address}: {response}")
         return response
@@ -157,6 +169,4 @@ class Gateway:
             await self._request("write_register", FC_FIELDS[field] + unit - 1, value=raw)
 
     def close(self) -> None:
-        if self.client is not None:
-            self.client.close()
-            self.client = None
+        self.line.discard()
